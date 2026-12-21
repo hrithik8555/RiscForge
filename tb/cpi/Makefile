@@ -1,17 +1,22 @@
 # tb/cpi/Makefile
 #
-# CPI measurement for the pipeline. Runs the shared benchmark programs
-# on top_pipeline, counts clock cycles to halt, and divides by the
-# instruction count the emulator reports. Also lockstep-checks the
-# final registers, so a wrong benchmark cannot quietly produce a
-# meaningless CPI.
+# CPI measurement. Runs the shared benchmarks (hand-written asm and the
+# compiled C programs) on one core, counts clock cycles to halt, and
+# divides by the instruction count the emulator reports. Also
+# lockstep-checks the final registers, so a wrong benchmark cannot
+# quietly produce a meaningless CPI.
+#
+# TOPLEVEL=top_pipeline (default) or TOPLEVEL=top. Each gets its own
+# build directory so switching does not reuse the other's simulator.
 
 REPO_ROOT := $(abspath $(CURDIR)/../..)
 RTL_DIR   := $(REPO_ROOT)/rtl
 
 SIM       ?= verilator
 TOPLEVEL_LANG ?= verilog
-EXTRA_ARGS += --trace --trace-structs -I$(RTL_DIR)
+TOPLEVEL  ?= top_pipeline
+SIM_BUILD := sim_build_$(TOPLEVEL)
+EXTRA_ARGS += -I$(RTL_DIR)
 
 VERILOG_SOURCES := \
 	$(RTL_DIR)/pkg/riscv_pkg.sv \
@@ -29,9 +34,9 @@ VERILOG_SOURCES := \
 	$(RTL_DIR)/mem_wb_reg.sv \
 	$(RTL_DIR)/forwarding_unit.sv \
 	$(RTL_DIR)/hazard_unit.sv \
+	$(RTL_DIR)/top.sv \
 	$(RTL_DIR)/top_pipeline.sv
 
-TOPLEVEL := top_pipeline
-MODULE   := test_cpi
+MODULE := test_cpi
 
 include $(shell cocotb-config --makefiles)/Makefile.sim

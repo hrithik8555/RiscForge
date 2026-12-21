@@ -76,3 +76,6 @@ jobs:
 
       - name: mutation check (fuzzer catches planted bugs)
         run: make mutation
+
+      - name: C benchmarks + CPI on both cores (results checked against native builds)
+        run: make cpi

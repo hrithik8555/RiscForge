@@ -486,6 +486,35 @@ module top_pipeline
         end
     end
 
+    // ===============================================================
+    // performance counters (simulation visibility only)
+    // ===============================================================
+    // Every cycle the WB stage either retires an instruction or holds a
+    // bubble, and each bubble has exactly one cause: a redirect squashes
+    // one wrong-path instruction, and a stall inserts one bubble. So
+    //   cycles = instructions + redirects + load_use + branch_stall + fill
+    // where fill is a fixed constant. The CPI harness checks that this
+    // adds up for every program, which is a good test of the counters
+    // themselves. When a load feeds a branch, both stall signals are high
+    // in the same cycle; that one bubble is counted as load-use.
+    //
+    // Nothing in the design reads these; the testbench does over VPI, and
+    // synthesis removes them because they drive no output.
+    // verilator lint_off UNUSEDSIGNAL
+    logic [31:0] perf_redirects, perf_load_use, perf_branch_stall;
+    // verilator lint_on UNUSEDSIGNAL
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            perf_redirects    <= 32'd0;
+            perf_load_use     <= 32'd0;
+            perf_branch_stall <= 32'd0;
+        end else if (pipe_en) begin
+            if (id_redirect)                     perf_redirects    <= perf_redirects + 32'd1;
+            if (load_use_stall)                  perf_load_use     <= perf_load_use + 32'd1;
+            if (branch_stall && !load_use_stall) perf_branch_stall <= perf_branch_stall + 32'd1;
+        end
+    end
+
 endmodule
 
 `default_nettype wire

@@ -49,6 +49,11 @@ docs/perf_results.json
 # committed; these are generated.)
 tb/top/*.hex
 
-# Fuzzer: per-top build dirs and saved repro programs for failing seeds
-tb/fuzz/sim_build_*/
+# Per-top build dirs (fuzz and cpi build one simulator per core)
+sim_build_*/
+
+# Fuzzer: saved repro programs for failing seeds
 tb/fuzz/fail_*.s
+
+# Compiled C benchmarks, host binaries, and CPI result files
+tools/benchmarks/_bin/
