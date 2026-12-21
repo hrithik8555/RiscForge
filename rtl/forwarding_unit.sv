@@ -50,14 +50,16 @@ module forwarding_unit (
     localparam logic [1:0] FWD_EXMEM = 2'b01;
     localparam logic [1:0] FWD_MEMWB = 2'b10;
 
+    // Assigns the function name instead of using `return`, the older
+    // Verilog style, because Yosys 0.33 cannot read `return`.
     function automatic logic [1:0] pick(input logic [4:0] rs);
         // EX/MEM first: it is the younger (more recent) producer.
         if (ex_mem_reg_write && (ex_mem_rd != 5'd0) && (ex_mem_rd == rs)) begin
-            return FWD_EXMEM;
+            pick = FWD_EXMEM;
         end else if (mem_wb_reg_write && (mem_wb_rd != 5'd0) && (mem_wb_rd == rs)) begin
-            return FWD_MEMWB;
+            pick = FWD_MEMWB;
         end else begin
-            return FWD_NONE;
+            pick = FWD_NONE;
         end
     endfunction
 

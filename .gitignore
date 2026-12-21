@@ -57,3 +57,6 @@ tb/fuzz/fail_*.s
 
 # Compiled C benchmarks, host binaries, and CPI result files
 tools/benchmarks/_bin/
+
+# Synthesis and place-and-route output (logs, netlists, reports)
+syn/build/

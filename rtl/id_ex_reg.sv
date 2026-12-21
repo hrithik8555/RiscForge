@@ -49,15 +49,12 @@ module id_ex_reg
     output logic [4:0]  rd_idx
 );
 
-    function automatic control_t bubble();
-        control_t c;
-        c = '0;   // reg_write=0, mem_read/write=0, branch_op=BR_NONE
-        return c;
-    endfunction
-
+    // The bubble is an all-zero control_t: reg_write=0, mem_read/write=0,
+    // branch_op=BR_NONE. (This used to be a small bubble() function, but
+    // Yosys 0.33 cannot read `return`, and a plain '0 says the same thing.)
     always_ff @(posedge clk) begin
         if (rst || flush) begin
-            ctrl    <= bubble();
+            ctrl    <= '0;
             pc      <= 32'h0;
             pc4     <= 32'h0;
             rs1_val <= 32'h0;

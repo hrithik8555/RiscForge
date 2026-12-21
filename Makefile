@@ -37,7 +37,7 @@ RTL_FILES := $(PKG_FILES) $(MOD_FILES)
 TB_TARGETS := test-counter test-pc_register test-instr_memory test-reg_file test-alu test-imm_gen test-decoder test-data_memory test-branch_unit test-top test-program test-if_id_reg test-id_ex_reg test-ex_mem_reg test-mem_wb_reg test-forwarding_unit test-hazard_unit test-pipeline
 
 # ---------- top-level targets
-.PHONY: all test encoding-check refmodel-test assembler-test riscv-tests riscv-tests-build rtl-riscv-tests rtl-riscv-tests-pipeline rtl-riscv-tests-build c-benchmarks cpi fuzz mutation lint wave clean docs help $(TB_TARGETS)
+.PHONY: all test encoding-check refmodel-test assembler-test riscv-tests riscv-tests-build rtl-riscv-tests rtl-riscv-tests-pipeline rtl-riscv-tests-build c-benchmarks cpi timing fuzz mutation lint wave clean docs help $(TB_TARGETS)
 
 all: test
 
@@ -191,6 +191,12 @@ $(C_BENCH_MARKER): $(C_BENCH_SRC) scripts/build_c_benchmarks.sh
 
 # CPI on both cores, asm and C suites (not part of `make test`; it is a
 # report, though every benchmark is still lockstep-checked).
+# Synthesis + place-and-route timing for both cores at two memory sizes,
+# 5 placement seeds each, combined with CPI into ns per instruction.
+# Slow (20 nextpnr runs), so not in CI. Needs yosys and nextpnr-ecp5.
+timing: cpi
+	@bash syn/run_all.sh
+
 cpi: $(C_BENCH_MARKER)
 	@echo ">>> measuring CPI, single-cycle core"
 	$(MAKE) -C $(TB_DIR)/cpi SIM=verilator TOPLEVEL=top

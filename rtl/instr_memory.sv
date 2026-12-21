@@ -38,6 +38,7 @@ module instr_memory #(
 
     logic [31:0] mem [0:DEPTH_WORDS-1];
 
+`ifndef SYNTHESIS
     // Initialize at sim start. Verilator handles $readmemh fine; the
     // path is whatever the testbench sets via plusargs. If nothing is
     // passed, the for-loop above keeps memory at zero.
@@ -50,6 +51,17 @@ module instr_memory #(
             $readmemh(imem_path, mem);
         end
     end
+`else
+    // Synthesis only (the timing runs in syn/). A ROM with no contents
+    // reads as undefined, and Yosys would optimize the whole core away
+    // behind it. So it is filled from a file of random words that the
+    // syn script writes. Random on purpose: a real program would let
+    // the tool simplify the decoder for opcodes that never appear,
+    // which would flatter the timing.
+    initial begin
+        $readmemh("imem_syn.hex", mem);
+    end
+`endif
 
     // Word index = byte address >> 2. The bottom two bits are
     // ignored here; misaligned-fetch trap belongs at the top level

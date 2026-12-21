@@ -93,7 +93,9 @@ module data_memory
         end
     end
 
-    // ---------- initialization
+    // ---------- initialization (simulation only; in synthesis the RAM
+    // simply starts uninitialized, which is what real hardware does)
+`ifndef SYNTHESIS
     string dmem_path;
     initial begin
         for (int i = 0; i < DEPTH_WORDS; i = i + 1) begin
@@ -103,6 +105,7 @@ module data_memory
             $readmemh(dmem_path, mem);
         end
     end
+`endif
 
     // ---------- combinational read
     logic [31:0] word;

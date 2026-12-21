@@ -32,15 +32,10 @@ module mem_wb_reg
     output logic [31:0] pc4
 );
 
-    function automatic control_t bubble();
-        control_t c;
-        c = '0;
-        return c;
-    endfunction
-
+    // bubble = all-zero control_t (see id_ex_reg for why it is not a function)
     always_ff @(posedge clk) begin
         if (rst || flush) begin
-            ctrl      <= bubble();
+            ctrl      <= '0;
             alu_y     <= 32'h0;
             mem_rdata <= 32'h0;
             rd_idx    <= 5'h0;

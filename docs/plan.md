@@ -21,8 +21,8 @@ Commit pattern matches this: small commits inside a stage walk toward the stage'
 
 - Stage 1 done, tagged `v0.1-singlecycle`.
 - Stage 2 done, tagged `v0.2-pipeline`.
-- Stage 2.5 interlude: steps 1 and 2 done and pushed, step 3 (timing) blocked on installing Yosys and nextpnr.
-- Next: finish 2.5 step 3, then stage 3.
+- Stage 2.5 interlude done: fuzzing + mutation check, C benchmarks + cycle accounting, FPGA timing.
+- Next: stage 3.
 
 ## Cross-cutting decisions (set once, document in docs/architecture.md)
 
@@ -90,7 +90,7 @@ Why this exists: after stage 2 the core was correct but the evidence was thin in
 
 1. Random differential testing (done). `tools/fuzz/rand_prog.py` generates random programs dense in dependencies, loads feeding the next instruction, stores, forward branches and jumps, and x0 writes. `tb/fuzz` runs them on both cores against the emulator, comparing registers and a data window. `scripts/mutation_check.sh` plants realistic one-line bugs and checks the fuzzer catches each. Result: 5000 programs per core clean; all six reachable planted bugs caught; one dead-path mutant (EX-EX JAL link forward, unreachable with branches in ID) survives by design.
 2. Compiled C benchmarks and cycle accounting (done). `crc32`, `qsort`, `sieve`, `matmul` compiled with gcc -O2 for rv32i, each checked against a native x86 build. CPI harness runs both cores. Pipeline event counters (redirects, load-use, branch-operand stalls) with an exact accounting identity checked on every program. Result: pipeline CPI 1.255; flushes 10-23% of cycles; branch-operand stall 10.4% on matmul.
-3. Timing (pending, needs `sudo apt install yosys nextpnr-ecp5 nextpnr-ice40`). Synthesize both cores with Yosys and place-and-route with nextpnr to get Fmax. Report performance as CPI x clock period for single-cycle vs pipeline. Commit the scripts under `syn/` (this pulls part of stage 5 step 8 forward).
+3. Timing (done). `make timing`: Yosys + nextpnr-ecp5 on an ECP5-25F, both cores, 64- and 256-word memories, 5 placement seeds each, combined with CPI. Result: with tiny memories the single-cycle core is about 16% faster overall; with RAM-sized memories the pipeline wins by about 6%. In every pipeline build the critical path is branch resolution in ID. Getting Yosys 0.33 to read the RTL needed a synthesis-only rewrite (`syn/qualify_pkg.py`, it has no `import` support) and removing `return` from a few RTL functions.
 
 Predicted failures for step 3:
 
@@ -139,12 +139,13 @@ Predicted failures I am calling now:
 
 ## Stage 3.5: Branch resolution design-space sweep (new)
 
-Why: the stage-2.5 breakdown showed the branch-operand stall (the cost of resolving in ID) is up to 10% of cycles on compiled code. Once a predictor removes most flushes, that stall may dominate, and resolving in EX (2-cycle mispredict penalty, no operand stall, shorter ID path) might win. This is a real design question, so answer it with data rather than the textbook.
+Why: the stage-2.5 work showed resolving branches in ID costs twice. The branch-operand stall is up to 10% of cycles on compiled code, and the timing runs found ID branch resolution is the critical path of every pipeline build (decode + register read + compare + redirect in one cycle, or a load forwarded from MEM into the comparator). With tiny memories the pipeline even loses to the single-cycle core. Once a predictor removes most flushes, resolving in EX (2-cycle mispredict penalty, no operand stall, much shorter ID stage) may win outright. Answer it with data rather than the textbook.
 
 1. Make the branch resolution stage a parameter of `top_pipeline` (ID or EX).
-2. Run CPI on the C suite for each setting, with and without the predictor.
-3. Run timing for each setting.
-4. Report runtime = cycles x clock period for every combination, and say which wins and why.
+2. A middle option worth timing too: keep resolution in ID but drop the MEM-to-ID load-data forward (stall instead). It removes the 64-word critical path at the cost of a stall when a load feeds a branch.
+3. Run CPI on the C suite for each setting, with and without the predictor.
+4. Run timing for each setting.
+5. Report runtime = CPI / Fmax for every combination, with seed spreads, and say which wins and why.
 
 ## Stage 4: I-cache
 
@@ -215,7 +216,7 @@ If any of these fail, do not tag the stage. Fix and re-run.
 - [x] Stage 2.1-2.9 (tagged v0.2-pipeline)
 - [x] 2.5.1 random differential testing + mutation check
 - [x] 2.5.2 C benchmarks + cycle accounting
-- [ ] 2.5.3 timing (blocked on tool install)
+- [x] 2.5.3 timing
 - [ ] Stage 3 (0-11)
 - [ ] Stage 3.5 design-space sweep
 - [ ] Stage 4

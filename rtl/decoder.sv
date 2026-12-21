@@ -66,28 +66,24 @@ module decoder
     assign f3 = inst[14:12];
     assign f7 = inst[31:25];
 
-    // Default control is the safe "do nothing" bundle. Every case
-    // overrides only what it needs, so a missed field cannot
-    // accidentally fire a memory write or a branch.
-    function automatic control_t nop_ctrl();
-        control_t c;
-        c.reg_write    = 1'b0;
-        c.wb_src       = WB_ALU;
-        c.mem_read     = 1'b0;
-        c.mem_write    = 1'b0;
-        c.mem_size     = MEM_W;
-        c.mem_unsigned = 1'b0;
-        c.alu_op       = ALU_ADD;
-        c.alu_src_a    = ALU_A_RS1;
-        c.alu_src_b    = ALU_B_RS2;
-        c.branch_op    = BR_NONE;
-        c.jalr         = 1'b0;
-        c.illegal      = 1'b0;
-        return c;
-    endfunction
-
     always_comb begin
-        ctrl = nop_ctrl();
+        // Default control is the safe "do nothing" bundle. Every case
+        // below overrides only what it needs, so a missed field cannot
+        // accidentally fire a memory write or a branch. (These defaults
+        // used to sit in a nop_ctrl() function; Yosys 0.33 cannot read
+        // `return`, so they are written out here instead.)
+        ctrl.reg_write    = 1'b0;
+        ctrl.wb_src       = WB_ALU;
+        ctrl.mem_read     = 1'b0;
+        ctrl.mem_write    = 1'b0;
+        ctrl.mem_size     = MEM_W;
+        ctrl.mem_unsigned = 1'b0;
+        ctrl.alu_op       = ALU_ADD;
+        ctrl.alu_src_a    = ALU_A_RS1;
+        ctrl.alu_src_b    = ALU_B_RS2;
+        ctrl.branch_op    = BR_NONE;
+        ctrl.jalr         = 1'b0;
+        ctrl.illegal      = 1'b0;
 
         unique case (op)
             OP_LUI: begin
