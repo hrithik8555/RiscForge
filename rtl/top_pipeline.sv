@@ -299,6 +299,14 @@ module top_pipeline
     // result, so pick by wb_src. A load (WB_MEM) has no data yet in
     // MEM; that is the load-use case handled by the stall in 2.3, so
     // the default (mem_alu_y) is never actually consumed for a load.
+    //
+    // Honest note: since branches resolve in ID, the WB_PC4 case here is
+    // unreachable. A taken jump always squashes the slot behind it, so
+    // the first instruction that can use the link is a bubble later and
+    // gets it through MEM-EX instead. Mutation testing confirmed it (a
+    // planted bug in this line survives every fuzz run). I keep it
+    // because it becomes live again if branch resolution moves back to
+    // EX, and a correct dead path costs nothing.
     logic [31:0] mem_fwd_value;
     always_comb begin
         unique case (mem_ctrl.wb_src)

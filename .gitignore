@@ -48,3 +48,7 @@ docs/perf_results.json
 # (tb/instr_memory/sim_input.hex is a hand-authored fixture and IS
 # committed; these are generated.)
 tb/top/*.hex
+
+# Fuzzer: per-top build dirs and saved repro programs for failing seeds
+tb/fuzz/sim_build_*/
+tb/fuzz/fail_*.s
